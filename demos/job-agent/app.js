@@ -126,6 +126,7 @@ const state = {
   jobTab: "company",
   selectedCompany: "openai",
   discoverTab: "criteria",
+  generatedAssets: true,
 };
 
 function badge(kind) {
@@ -191,8 +192,8 @@ function renderToday() {
             <p class="lead">You have fresh jobs without full company research or scoring. Rank them first, then decide what deserves your time.</p>
           </div>
           <div class="detail-actions">
-            <button class="primary-button" type="button">Rank now</button>
-            <button class="secondary-button" type="button">Add another job</button>
+            <button class="primary-button" type="button" data-open-job="openai">Rank now</button>
+            <button class="secondary-button" type="button" data-route="find">Find jobs</button>
           </div>
         </div>
         <div class="stat-grid">
@@ -259,13 +260,19 @@ function renderJobDetail() {
           <span class="star">★</span>
         </div>
         <div class="detail-actions">
-          <button class="primary-button" type="button">Generate letters</button>
+          <button class="primary-button" type="button" data-job-tab-direct="apply">Generate letters</button>
           <button class="secondary-button" type="button">Open posting</button>
           <button class="ghost-button" type="button">Delete</button>
         </div>
       </div>
       <div class="tab-bar">
         ${["overview", "apply", "company", "prep", "posting"].map((tab) => `<button type="button" data-job-tab="${tab}" class="${state.jobTab === tab ? "active" : ""}">${tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}
+      </div>
+      <div class="ai-strip">
+        <button class="ai-action" type="button" data-job-tab-direct="company"><strong>↻ Re-research</strong><span>Refresh company intel, KPI signals and source notes.</span></button>
+        <button class="ai-action" type="button" data-job-tab-direct="overview"><strong>✦ Analyze with AI</strong><span>Fit breakdown, CV gaps and what they really want.</span></button>
+        <button class="ai-action" type="button" data-job-tab-direct="apply"><strong>Generate CV</strong><span>Create a tailored CV variant for this role.</span></button>
+        <button class="ai-action" type="button" data-job-tab-direct="apply"><strong>Generate letters</strong><span>Draft multiple tone variants and application answers.</span></button>
       </div>
       ${state.jobTab === "company" ? renderCompany(company) : renderJobTab(company)}
     </section>
@@ -368,9 +375,24 @@ function renderFlagLine(flag, tone) {
 function renderJobTab(company) {
   if (state.jobTab === "apply") {
     return `
-      <div class="mock-card"><span class="field-label">ATS Keywords · 4 matched · 2 missing</span><div class="tag-row"><span class="mini-badge green">AI workflow</span><span class="mini-badge green">Product engineering</span><span class="mini-badge yellow">+ safety evals</span><span class="mini-badge yellow">+ launch operations</span></div></div>
-      <div class="mock-card"><span class="field-label">Tailored CV</span><h3>CV - ${company.company} Product Engineer</h3><p>Existing variant selected. Generate or refine a role-specific version before applying.</p><button class="primary-button">Generate CV</button></div>
-      <div class="mock-card"><span class="field-label">Letters</span><h3>Results-Focused Draft</h3><p>In my recent work, I built AI-assisted workflow systems that turned scattered context into reviewable product decisions...</p></div>
+      <div class="flow-cue">This is the deeper application workspace: generated CV variant, cover letter variants, application answers, and review controls. All personal details are synthetic.</div>
+      <div class="mock-card">
+        <span class="field-label">ATS Keywords · 4 matched · 2 missing</span>
+        <div class="tag-row"><span class="mini-badge green">AI workflow</span><span class="mini-badge green">Product engineering</span><span class="mini-badge green">source quality</span><span class="mini-badge yellow">+ safety evals</span><span class="mini-badge yellow">+ launch operations</span></div>
+      </div>
+      <div class="asset-grid">
+        ${renderCvPreview(company)}
+        <div>
+          <div class="mock-card">
+            <span class="field-label">Tailored CV</span>
+            <h3>CV - ${company.company} Product Engineer</h3>
+            <p>Generated mock CV variant for this role. Synthetic candidate details, real UI shape.</p>
+            <div class="detail-actions"><button class="primary-button">Regenerate</button><button class="ghost-button">PDF ↓</button><button class="ghost-button">DOCX ↓</button><button class="secondary-button">Refine ✦</button></div>
+          </div>
+          ${renderLetters(company)}
+          ${renderAnswers(company)}
+        </div>
+      </div>
     `;
   }
   if (state.jobTab === "prep") {
@@ -383,6 +405,63 @@ function renderJobTab(company) {
     <div class="mock-card"><span class="field-label">What they really want</span><p>Build product-quality AI workflows, keep users in control, and translate research capability into useful product surfaces.</p></div>
     <div class="mock-card"><span class="field-label">CV variant</span><h3>CV - AI Workflow Product Engineer</h3><p>Recommended existing variant with gaps surfaced before generation.</p></div>
     <div class="mock-card"><span class="field-label">Fit breakdown</span><div class="tag-row"><span class="mini-badge green">North star alignment 88</span><span class="mini-badge yellow">CV coverage 67</span><span class="mini-badge green">Product depth 84</span></div></div>
+  `;
+}
+
+function renderCvPreview(company) {
+  return `
+    <article class="document-preview">
+      <h3>Marcus Demo</h3>
+      <p>AI-native product builder · Workflow automation · Product-quality research systems</p>
+      <h4>Target role</h4>
+      <p>${company.role} at ${company.company}</p>
+      <h4>Profile</h4>
+      <p>Builds reviewed AI workflow products that turn scattered context into prioritized, source-labeled decisions. Strong focus on privacy, product judgment, QA loops and recruiter-readable proof of work.</p>
+      <h4>Selected evidence</h4>
+      <ul>
+        <li>Designed a career workflow product with discovery, company research, CV adaptation, apply support and feedback loops.</li>
+        <li>Built static and live-verifiable product snapshots with public-source vs synthetic data labels.</li>
+        <li>Created review loops where AI output is inspected, corrected and promoted into reusable product knowledge.</li>
+      </ul>
+      <h4>Role-matched skills</h4>
+      <p>LLM workflow design · UX systems · research synthesis · product strategy · privacy-aware automation · Playwright verification</p>
+      <p class="muted">Synthetic CV content for demo. No private CV data included.</p>
+    </article>
+  `;
+}
+
+function renderLetters(company) {
+  const letter = `Dear ${company.company} team,\n\nI am interested in the ${company.role} role because it sits exactly where I have been doing my strongest work: turning AI capability into reviewed, usable workflow products.\n\nIn my recent job-agent work, I designed a career workflow system that connects discovery, company research, CV tailoring, application support and feedback into one product surface. The part I am most proud of is the research layer: public-source company evidence, explicit synthetic/inferred labels, KPI-style signals, and warning/positive chips that help a user decide what deserves attention.\n\nI would bring product judgment, practical implementation depth, and a strong bias toward systems that keep humans in control while making AI genuinely useful.\n\nBest,\nMarcus Demo`;
+  return `
+    <section class="letter-card">
+      <div class="page-head" style="margin-bottom: 10px;">
+        <div><span class="field-label">Cover Letters</span><h3>Results-Focused Draft</h3></div>
+        <div class="detail-actions" style="margin-top: 0;"><button class="ghost-button">Copy</button><button class="ghost-button">Save snippet</button><button class="secondary-button">Regenerate</button></div>
+      </div>
+      <textarea aria-label="Generated cover letter">${letter}</textarea>
+      <div class="tag-row"><span class="mini-badge green">risk low</span><span class="mini-badge green">source grounded</span><span class="mini-badge yellow">synthetic applicant text</span></div>
+    </section>
+    <section class="letter-card">
+      <span class="field-label">Alternative tone</span>
+      <h3>Human & Warm</h3>
+      <p>I care about tools that help people think clearly under uncertainty. This role is interesting because it combines product execution with the discipline needed around powerful AI systems.</p>
+      <div class="detail-actions"><button class="ghost-button">Expand</button><button class="secondary-button">Regenerate warm</button></div>
+    </section>
+  `;
+}
+
+function renderAnswers(company) {
+  return `
+    <section class="answer-card">
+      <div class="page-head" style="margin-bottom: 10px;">
+        <div><span class="field-label">Application Answers</span><h3>Generated screening answers</h3></div>
+        <button class="primary-button">Generate answers</button>
+      </div>
+      <p class="summary-text"><span class="confidence-dot"></span>Confidence 82% · tone matched to Results-Focused Draft</p>
+      <label class="field-label">Why ${company.company}?</label>
+      <textarea>Because the work combines high-stakes AI product development with a need for careful workflow design. My strongest recent work has been building reviewable AI-assisted systems where research, UX, evidence quality and user control are treated as product requirements rather than afterthoughts.</textarea>
+      <div class="detail-actions"><button class="secondary-button">Approve</button><button class="ghost-button">Reject</button><button class="ghost-button">Thumbs up</button><button class="ghost-button">Thumbs down</button></div>
+    </section>
   `;
 }
 
@@ -462,6 +541,13 @@ function bindEvents() {
   document.querySelectorAll("[data-job-tab]").forEach((el) => {
     el.addEventListener("click", () => {
       state.jobTab = el.dataset.jobTab;
+      render();
+    });
+  });
+  document.querySelectorAll("[data-job-tab-direct]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.jobTab = el.dataset.jobTabDirect;
+      state.todayTab = "detail";
       render();
     });
   });
